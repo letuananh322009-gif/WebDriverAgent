@@ -1,0 +1,37 @@
+name: Build WebDriverAgent
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build WebDriverAgentRunner for iOS
+        run: |
+          xcodebuild build-for-testing \
+            -project WebDriverAgent.xcodeproj \
+            -scheme WebDriverAgentRunner \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath ./build_out \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package build output
+        run: |
+          mkdir -p artifact_pkg
+          find ./build_out/Build/Products -maxdepth 3 -print
+          cp -R ./build_out/Build/Products/Release-iphoneos/*.app artifact_pkg/ || true
+          ditto -c -k --sequesterRsrc --keepParent artifact_pkg wda-build.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WebDriverAgent-iOS-Build
+          path: wda-build.zip
+          if-no-files-found: warn
